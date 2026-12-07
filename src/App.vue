@@ -64,7 +64,7 @@ function retry() {
         <ul class="facts">
           <li><code>describePreview(probe, store)</code> is one pure function that decides the state, the text and the button.</li>
           <li><code>usePreviewStatus()</code> is the composable both panes use, with one restart action.</li>
-          <li>The preview pane renders exactly what it rendered before; only the source of its text moved.</li>
+          <li>In an existing codebase the first pane keeps its markup; only the source of its text moves.</li>
           <li>Component tests mount both panes with the same probe result and store state and compare text and buttons, for every state, plus the restart click.</li>
         </ul>
       </div>
