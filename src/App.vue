@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { onMounted, onUnmounted, reactive, ref } from "vue";
+import Gallery from "./Gallery.vue";
 import PreviewPane from "./panes/PreviewPane.vue";
 import DesignPane from "./panes/DesignPane.vue";
 import DesignPaneBefore from "./panes/DesignPaneBefore.vue";
@@ -10,6 +11,10 @@ const current = ref("failed");
 const probe = ref<ProbeResult>(scenarios.find((s) => s.id === "failed")!.probe);
 const store = reactive({ restartRequested: false });
 const log = ref<string[]>([]);
+const page = ref(location.hash === "#/states" ? "states" : "home");
+const onHash = () => { page.value = location.hash === "#/states" ? "states" : "home"; };
+onMounted(() => addEventListener("hashchange", onHash));
+onUnmounted(() => removeEventListener("hashchange", onHash));
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function pick(id: string) {
@@ -36,10 +41,11 @@ function retry() {
 <template>
   <header class="top">
     <strong>Pane states</strong>
-    <span class="muted">Two panes, one source for their status</span>
+    <nav class="nav"><a href="#/" :aria-current="page === 'home' ? 'page' : undefined">Try it</a><a href="#/states" :aria-current="page === 'states' ? 'page' : undefined">Every state</a><a href="https://github.com/BereketAbera/pane-states-sample">Source</a></nav>
     <span class="badge">Sample · mocked probe results</span>
   </header>
-  <main>
+  <main v-if="page === 'states'"><Gallery /></main>
+  <main v-else>
     <h1>The design pane now shows the same states as the preview pane</h1>
     <p class="lead">Pick a mocked probe result. Both panes read one composable, so the text and the buttons always match. The third pane is the design pane as it behaves today, for comparison.</p>
 
