@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toRef } from "vue";
 import PaneStatusView from "./PaneStatusView.vue";
+import MiniApp from "./MiniApp.vue";
 import { usePreviewStatus } from "../preview/usePreviewStatus";
 import type { PreviewStore, ProbeResult } from "../preview/status";
 
@@ -14,10 +15,12 @@ const { status, run } = usePreviewStatus(toRef(props, "probe"), props.store, {
 
 <template>
   <section class="pane" aria-label="Design pane">
-    <header class="pane-head"><span>Design</span><span class="chip" :data-state="status.state">{{ status.state }}</span></header>
-    <div v-if="status.state === 'ready'" class="frame frame-design" aria-label="Running app">
-      <div class="mock-bar" /><div class="mock-row" /><div class="mock-row short" /><div class="mock-card" />
-    </div>
+    <header class="pane-head">
+      <span class="pane-name">Design</span>
+      <span class="addr"><span class="addr-dot" :data-state="status.state" aria-hidden="true" />devbox-3f2a · localhost:5173</span>
+      <span class="chip" :data-state="status.state">{{ status.state }}</span>
+    </header>
+    <div v-if="status.state === 'ready'" class="frame frame-design" aria-label="Running app"><MiniApp design /></div>
     <PaneStatusView v-else :status="status" @run="run" />
   </section>
 </template>

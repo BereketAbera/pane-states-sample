@@ -31,6 +31,18 @@ onUnmounted(() => removeEventListener("hashchange", onHash));
 const now = computed(() => describePreview(probe.value, store));
 // The old design pane only ever says "starting", so it is right for these states and wrong for the rest.
 const beforeIsRight = computed(() => ["starting", "long-wait", "ready"].includes(now.value.state));
+const showOld = ref(false);
+const logLines = computed(() => {
+  const p = probe.value;
+  switch (now.value.state) {
+    case "ready": return ["$ pnpm dev", "VITE ready in 412 ms", "Local: http://localhost:5173/"];
+    case "starting": return ["$ pnpm dev", "starting dev server…"];
+    case "long-wait": return ["$ pnpm dev", "starting dev server…", "still waiting for port 5173 (45 s)"];
+    case "restarting": return ["restart requested", "stopping dev server…", "$ pnpm dev"];
+    case "failed": return ["$ pnpm dev", p.kind === "failed" ? p.message : "", "dev server exited with code 1"];
+    default: return ["probe: 403 from the devbox gateway", "this account is not on the devbox access list"];
+  }
+});
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function pick(id: string) {
@@ -64,20 +76,56 @@ function retry() {
   <main v-if="page === 'states'"><Gallery /></main>
   <main v-else>
     <h1>The design pane now shows the same states as the preview pane</h1>
-    <p class="lead">Pick a mocked probe result. Both panes read one composable, so the text and the buttons always match. The third pane is the design pane as it behaves today, for comparison.</p>
+    <p class="lead">A sample workspace with a Preview pane and a Design pane on one devbox. Pick a mocked probe result: both panes read one composable, so their text and buttons always match.</p>
     <p class="proof"><a href="https://github.com/BereketAbera/pane-states-sample/actions">20 component tests, run on every push</a><span aria-hidden="true"> · </span><a href="#/states">every state side by side</a><span aria-hidden="true"> · </span>Vue 3, TypeScript, Vitest</p>
 
-    <div class="controls" role="group" aria-label="Mocked probe result">
-      <span class="ctl-label">Mocked probe result</span>
-      <button v-for="s in scenarios" :key="s.id" type="button" class="seg" :aria-pressed="current === s.id" @click="pick(s.id)">{{ s.label }}</button>
-    </div>
-
-    <div class="grid">
-      <PreviewPane :probe="probe" :store="store" @restart="restart" @retry="retry" />
-      <DesignPane :probe="probe" :store="store" @restart="restart" @retry="retry" />
-      <DesignPaneBefore :probe="probe" @retry="retry" />
-      <p class="verdict ok" role="status"><span><span aria-hidden="true">✓ </span>Preview and Design render the same status: <code>{{ now.state }}</code></span><span class="muted"> · {{ log[0] ?? "click Restart or Retry in either pane" }}</span></p>
-      <p class="verdict" :class="beforeIsRight ? 'ok' : 'bad'"><span><span aria-hidden="true">{{ beforeIsRight ? "✓ " : "✗ " }}</span>{{ beforeIsRight ? "The old pane is right here" : "The old pane still says “starting”" }}</span></p>
+    <div class="shell">
+      <div class="shell-top">
+        <span class="dots" aria-hidden="true"><i /><i /><i /></span>
+        <span class="shell-title">orchard-notes <span class="muted">· main</span></span>
+        <span class="shell-devbox"><span class="addr-dot" :data-state="now.state" aria-hidden="true" />devbox-3f2a · {{ now.state }}</span>
+      </div>
+      <div class="shell-body">
+        <aside class="files" aria-label="Project files (sample)">
+          <p class="side-h">Files</p>
+          <ul>
+            <li class="dir">src</li>
+            <li class="in">App.vue</li>
+            <li class="in active">NoteCard.vue</li>
+            <li class="in">Header.vue</li>
+            <li class="in">notes.ts</li>
+            <li>package.json</li>
+            <li>vite.config.ts</li>
+          </ul>
+        </aside>
+        <aside class="chat" aria-label="Assistant session (sample)">
+          <p class="side-h">Session</p>
+          <p class="msg you">Round the note cards a bit more and tighten the padding.</p>
+          <p class="msg bot">Changed <code>NoteCard.vue</code>: radius 12, padding 16. The preview reloads when the dev server picks it up.</p>
+          <p class="msg you">Keep the header sticky on scroll.</p>
+          <p class="msg bot">Updated <code>Header.vue</code>. Check it in Preview, or select it in Design.</p>
+        </aside>
+        <div class="work">
+          <div class="toolbar">
+            <div class="controls" role="group" aria-label="Mocked probe result">
+              <span class="ctl-label">Mocked probe result</span>
+              <button v-for="s in scenarios" :key="s.id" type="button" class="seg" :aria-pressed="current === s.id" @click="pick(s.id)">{{ s.label }}</button>
+            </div>
+            <label class="old-toggle"><input v-model="showOld" type="checkbox" /> Show the design pane as it behaves today</label>
+          </div>
+          <div class="grid" :class="{ 'with-old': showOld }">
+            <PreviewPane :probe="probe" :store="store" @restart="restart" @retry="retry" />
+            <DesignPane v-if="!showOld" :probe="probe" :store="store" @restart="restart" @retry="retry" />
+            <DesignPaneBefore v-else :probe="probe" @retry="retry" />
+          </div>
+          <p v-if="!showOld" class="verdict ok" role="status"><span><span aria-hidden="true">✓ </span>Preview and Design render the same status: <code>{{ now.state }}</code></span><span class="muted"> · {{ log[0] ?? "click Restart or Retry in either pane" }}</span></p>
+          <p v-else class="verdict" :class="beforeIsRight ? 'ok' : 'bad'" role="status"><span><span aria-hidden="true">{{ beforeIsRight ? "✓ " : "✗ " }}</span>{{ beforeIsRight ? "Before the change, the design pane happens to be right for this state" : "Before the change, the design pane still says “starting”" }}</span></p>
+          <div class="term" role="region" aria-label="Dev server log (mocked)">
+            <p class="side-h">Dev server · devbox-3f2a</p>
+            <pre class="term-out" tabindex="0"><code>{{ logLines.join("\n") }}</code></pre>
+          </div>
+        </div>
+      </div>
     </div>
 
     <section class="below">
