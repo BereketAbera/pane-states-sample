@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import { toRef } from "vue";
+import PaneStatusView from "./PaneStatusView.vue";
+import { usePreviewStatus } from "../preview/usePreviewStatus";
+import type { PreviewStore, ProbeResult } from "../preview/status";
+
+const props = defineProps<{ probe: ProbeResult; store: PreviewStore }>();
+const emit = defineEmits<{ restart: []; retry: [] }>();
+const { status, run } = usePreviewStatus(toRef(props, "probe"), props.store, {
+  restart: () => emit("restart"),
+  retry: () => emit("retry"),
+});
+</script>
+
+<template>
+  <section class="pane" aria-label="Preview pane">
+    <header class="pane-head"><span>Preview</span><span class="chip">{{ status.state }}</span></header>
+    <div v-if="status.state === 'ready'" class="frame frame-preview" aria-label="Running app">
+      <div class="mock-bar" /><div class="mock-row" /><div class="mock-row short" /><div class="mock-card" />
+    </div>
+    <PaneStatusView v-else :status="status" @run="run" />
+  </section>
+</template>
