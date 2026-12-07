@@ -24,10 +24,16 @@ export function describePreview(probe: ProbeResult, store: PreviewStore): PaneSt
   if (probe.kind === "ready") return { state: "ready", title: "Preview is running", detail: null, action: null, busy: false };
   if (probe.kind === "forbidden")
     return { state: "no-access", title: "You don't have access to this devbox", detail: "Ask the workspace owner to share it with you.", action: null, busy: false };
-  if (probe.kind === "failed" && !store.restartRequested)
+  // A restart was asked for and no new answer has come yet. The probe result on hand is the old one,
+  // so show "restarting". usePreviewStatus() clears the flag when the next real answer arrives.
+  if (store.restartRequested) {
+    const slow = probe.kind === "pending" && probe.waitedMs >= LONG_WAIT_MS;
+    return slow
+      ? { state: "restarting", title: "Restarting the dev server", detail: "This is taking longer than usual.", action: { kind: "retry", label: "Retry" }, busy: true }
+      : { state: "restarting", title: "Restarting the dev server", detail: "This usually takes a few seconds.", action: null, busy: true };
+  }
+  if (probe.kind === "failed")
     return { state: "failed", title: "The dev server failed to start", detail: probe.message, action: { kind: "restart", label: "Restart dev server" }, busy: false };
-  if (store.restartRequested)
-    return { state: "restarting", title: "Restarting the dev server", detail: "This usually takes a few seconds.", action: null, busy: true };
   if (probe.kind === "pending" && probe.waitedMs >= LONG_WAIT_MS)
     return { state: "long-wait", title: "Preview service is starting in devbox", detail: "This is taking longer than usual.", action: { kind: "retry", label: "Retry" }, busy: true };
   return { state: "starting", title: "Preview service is starting in devbox", detail: null, action: null, busy: true };

@@ -57,3 +57,4 @@ pre { margin:.75rem 0 .5rem; padding:1rem; background:#0f1722; color:#dbe4f0; bo
 .below { grid-template-columns:1fr !important; }
 @media (max-width:900px){ .verdict.ok { grid-column:auto; } .grid .pane-old { order:3; } .grid .verdict:last-child { order:4; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation:none; border-top-color:var(--accent); border-right-color:var(--accent); } }
+.tick-open { color:var(--muted); } .verdict code { font-size:.78125rem; }

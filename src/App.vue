@@ -14,14 +14,15 @@ const probe = ref<ProbeResult>(scenarios.find((s) => s.id === "failed")!.probe);
 const store = reactive({ restartRequested: false });
 const log = ref<string[]>([]);
 const tab = ref<"status" | "composable">("status");
-const criteria: { ask: string; where: string; test: string; pick?: string; href?: string }[] = [
-  { pick: "restarting", ask: "Restarting state in the design pane", where: "Pick \"Restarting\", or click Restart dev server", test: "the design pane shows restarting, failed start and no access" },
-  { pick: "failed", ask: "Failed-start state with the error message and restart button", where: "Pick \"Failed start\"", test: "the design pane shows restarting, failed start and no access" },
-  { pick: "no-access", ask: "No-access state", where: "Pick \"No access\"", test: "no access offers no restart" },
-  { ask: "Same texts and the same restart action as the preview pane", where: "One composable, one restart action", test: "a restart click in the design pane asks for one restart and shows restarting" },
-  { href: "#/states", ask: "Same probe result and store state: same text and buttons in both panes", where: "The Every state page", test: "show the same text and buttons when the probe says: … (6 tests, one per state)" },
+const criteria: { ask: string; where: string; test: string; pick?: string; href?: string; open?: boolean }[] = [
+  { pick: "restarting", ask: "Restarting state in the design pane", where: "Pick \"Restarting\", or click Restart dev server", test: "Restarting: same text and buttons for the same probe result and store state" },
+  { pick: "failed", ask: "Failed-start state with the error message and restart button", where: "Pick \"Failed start\"", test: "Failed start: same text and buttons …; a restart that fails again shows the new error and the restart button again" },
+  { pick: "no-access", ask: "No-access state", where: "Pick \"No access\"", test: "No access: same text and buttons …; no access offers no button" },
+  { ask: "Same texts and the same restart action as the preview pane", where: "One composable runs the button in both panes", test: "a restart click in the preview pane / in the design pane asks for one restart and shows restarting" },
+  { href: "#/states", ask: "Same probe result and store state: same text and buttons in both panes", where: "The Every state page", test: "The preview pane is pinned with literal strings first (6 tests); the design pane must equal them (6 tests)" },
   { ask: "Shared logic lives in one composable, not copied", where: "The code below", test: "PreviewPane.vue and DesignPane.vue both call usePreviewStatus()" },
   { href: "#/states", ask: "A screenshot of each state, from mocked probe results", where: "The Every state page", test: "src/scenarios.ts: one mocked result per state, used by the tests too" },
+  { open: true, ask: "The existing preview pane's behaviour is unchanged", where: "Not shown here: it needs your code", test: "In your repository: pin today's behaviour with tests first, then extract. The first test block here shows the shape." },
 ];
 const page = ref(location.hash === "#/states" ? "states" : "home");
 const onHash = () => { page.value = location.hash === "#/states" ? "states" : "home"; };
@@ -64,7 +65,7 @@ function retry() {
   <main v-else>
     <h1>The design pane now shows the same states as the preview pane</h1>
     <p class="lead">Pick a mocked probe result. Both panes read one composable, so the text and the buttons always match. The third pane is the design pane as it behaves today, for comparison.</p>
-    <p class="proof"><a href="https://github.com/BereketAbera/pane-states-sample/actions">9 component tests, run on every push</a><span aria-hidden="true"> · </span><a href="#/states">every state side by side</a><span aria-hidden="true"> · </span>Vue 3, TypeScript, Vitest</p>
+    <p class="proof"><a href="https://github.com/BereketAbera/pane-states-sample/actions">20 component tests, run on every push</a><span aria-hidden="true"> · </span><a href="#/states">every state side by side</a><span aria-hidden="true"> · </span>Vue 3, TypeScript, Vitest</p>
 
     <div class="controls" role="group" aria-label="Mocked probe result">
       <span class="ctl-label">Mocked probe result</span>
@@ -75,17 +76,18 @@ function retry() {
       <PreviewPane :probe="probe" :store="store" @restart="restart" @retry="retry" />
       <DesignPane :probe="probe" :store="store" @restart="restart" @retry="retry" />
       <DesignPaneBefore :probe="probe" @retry="retry" />
-      <p class="verdict ok" role="status"><span aria-hidden="true">✓</span> Preview and Design show the same text and buttons<span class="muted"> · {{ log[0] ?? "click Restart or Retry in either pane" }}</span></p>
-      <p class="verdict" :class="beforeIsRight ? 'ok' : 'bad'"><span aria-hidden="true">{{ beforeIsRight ? "✓" : "✗" }}</span> {{ beforeIsRight ? "The old pane is right here" : "The old pane still says “starting”" }}</p>
+      <p class="verdict ok" role="status"><span><span aria-hidden="true">✓ </span>Preview and Design render the same status: <code>{{ now.state }}</code></span><span class="muted"> · {{ log[0] ?? "click Restart or Retry in either pane" }}</span></p>
+      <p class="verdict" :class="beforeIsRight ? 'ok' : 'bad'"><span><span aria-hidden="true">{{ beforeIsRight ? "✓ " : "✗ " }}</span>{{ beforeIsRight ? "The old pane is right here" : "The old pane still says “starting”" }}</span></p>
     </div>
 
     <section class="below">
       <div class="card">
-        <h2>Your exit criteria, and where each one is shown</h2>
+        <h2>The post's exit criteria, and where each one is shown</h2>
+        <p class="muted small" style="margin:-.25rem 0 .5rem">This is a sample built without your code. The texts other than "Preview service is starting in devbox" and the shape of the probe and store are my assumptions.</p>
         <table class="crit">
           <thead><tr><th>From the post</th><th>See it</th><th>Test or file</th></tr></thead>
           <tbody>
-            <tr v-for="c in criteria" :key="c.ask"><td><span class="tick" aria-hidden="true">✓</span>{{ c.ask }}</td><td><button v-if="c.pick" type="button" class="link" @click="pick(c.pick); scrollUp()">{{ c.where }}</button><a v-else-if="c.href" class="link" :href="c.href">{{ c.where }}</a><template v-else>{{ c.where }}</template></td><td class="t">{{ c.test }}</td></tr>
+            <tr v-for="c in criteria" :key="c.ask"><td><span v-if="c.open" class="tick tick-open" aria-hidden="true">○</span><span v-else class="tick" aria-hidden="true">✓</span>{{ c.ask }}</td><td><button v-if="c.pick" type="button" class="link" @click="pick(c.pick); scrollUp()">{{ c.where }}</button><a v-else-if="c.href" class="link" :href="c.href">{{ c.where }}</a><template v-else>{{ c.where }}</template></td><td class="t">{{ c.test }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -100,7 +102,7 @@ function retry() {
         </div>
       </div>
       <pre tabindex="0"><code>{{ tab === "status" ? statusSource : composableSource }}</code></pre>
-      <p class="muted small">This is the file the page itself runs, read at build time. 9 component tests cover it; they also run on every push in the repository.</p>
+      <p class="muted small">This is the file the page itself runs, read at build time. 20 component tests cover it, and they run on every push in the repository.</p>
     </section>
   </main>
   <footer>A working sample on mocked data. No real workspace, devbox or user is involved.</footer>
