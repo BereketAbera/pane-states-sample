@@ -14,7 +14,7 @@ const { status, run } = usePreviewStatus(toRef(props, "probe"), props.store, {
 
 <template>
   <section class="pane" aria-label="Design pane">
-    <header class="pane-head"><span>Design</span><span class="chip">{{ status.state }}</span></header>
+    <header class="pane-head"><span>Design</span><span class="chip" :data-state="status.state">{{ status.state }}</span></header>
     <div v-if="status.state === 'ready'" class="frame frame-design" aria-label="Running app">
       <div class="mock-bar" /><div class="mock-row" /><div class="mock-row short" /><div class="mock-card" />
     </div>
