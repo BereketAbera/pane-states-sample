@@ -14,3 +14,10 @@ pnpm dev
 ```
 
 Everything here is mocked. No real workspace, devbox or user is involved.
+
+## Pages
+
+- **Try it** (`#/`): pick a mocked probe result; the preview pane, the design pane and the design pane as it behaved before sit side by side. Below: the exit criteria with where each one is shown, and the shared code.
+- **Every state** (`#/states`): one row per state, both panes, for screenshots.
+
+Tests run on every push (`.github/workflows/test.yml`).
